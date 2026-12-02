@@ -7,24 +7,16 @@
 
 	let { data, form }: PageProps = $props();
 	let running = $state(false);
+	const filtered = $derived(
+		Boolean(
+			data.q || data.filters.phase || data.filters.platform || data.filters.from || data.filters.to
+		)
+	);
 
 	const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 </script>
 
 {#snippet actions()}
-	<form method="GET" role="search" class="flex gap-2">
-		{#if data.showDeleted}<input type="hidden" name="deleted" value="1" />{/if}
-		<label for="q" class="sr-only">Search projects or clients</label>
-		<input
-			id="q"
-			name="q"
-			type="search"
-			value={data.q}
-			placeholder="Search project or client"
-			class="input w-64 rounded-full py-2"
-		/>
-		<button class="btn btn-line">Search</button>
-	</form>
 	{#if data.canSeeDeleted}
 		<a href={data.showDeleted ? resolve('/') : resolve('/?deleted=1')} class="btn btn-ghost">
 			{data.showDeleted ? 'Back to projects' : 'Show deleted'}
@@ -47,12 +39,80 @@
 
 <PageHeader title={data.showDeleted ? 'Deleted projects' : 'Projects'} {actions} />
 
+<form
+	method="GET"
+	role="search"
+	aria-label="Filter projects"
+	class="mb-4 flex flex-wrap items-end gap-3"
+>
+	{#if data.showDeleted}<input type="hidden" name="deleted" value="1" />{/if}
+	<div class="min-w-56 flex-1">
+		<label for="q" class="label">Search</label>
+		<input
+			id="q"
+			name="q"
+			type="search"
+			value={data.q}
+			placeholder="Project or client"
+			class="input py-2"
+		/>
+	</div>
+	<div>
+		<label for="f-phase" class="label">Phase</label>
+		<select id="f-phase" name="phase" class="input py-2">
+			<option value="">All phases</option>
+			{#each data.phases as phase (phase)}
+				<option value={phase} selected={phase === data.filters.phase}>{optionLabel(phase)}</option>
+			{/each}
+		</select>
+	</div>
+	<div>
+		<label for="f-platform" class="label">Platform</label>
+		<select id="f-platform" name="platform" class="input py-2">
+			<option value="">All platforms</option>
+			{#each data.platforms as platform (platform)}
+				<option value={platform} selected={platform === data.filters.platform}>
+					{optionLabel(platform)}
+				</option>
+			{/each}
+		</select>
+	</div>
+	<div>
+		<label for="f-from" class="label">Updated from</label>
+		<input
+			id="f-from"
+			name="from"
+			type="date"
+			value={data.filters.from}
+			max={data.filters.to || undefined}
+			class="input py-2"
+		/>
+	</div>
+	<div>
+		<label for="f-to" class="label">Updated to</label>
+		<input
+			id="f-to"
+			name="to"
+			type="date"
+			value={data.filters.to}
+			min={data.filters.from || undefined}
+			class="input py-2"
+		/>
+	</div>
+	<button class="btn btn-line">Filter</button>
+	{#if filtered}
+		<a href={data.showDeleted ? resolve('/?deleted=1') : resolve('/')} class="btn btn-ghost">
+			Clear
+		</a>
+	{/if}
+</form>
+
 <section aria-labelledby="projects-heading">
 	<h2 id="projects-heading" class="sr-only">Project list</h2>
 	{#if data.projects.length === 0}
 		<p class="card border-dashed px-4 py-12 text-center text-muted-foreground">
-			{#if data.q}
-				No projects match “{data.q}”.
+			{#if filtered}
+				No projects match these filters.
 			{:else if data.showDeleted}
 				No deleted projects.
 			{:else}
